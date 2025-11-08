@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Real Estate Platform</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <!-- Tailwind CSS for UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React + Babel for JSX -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { margin:0; background: #f3f4f6; }
+    .glass { background:rgba(255,255,255,0.9); box-shadow:0 8px 28px -10px #0002; }
+    .tour-img { object-fit:cover; border-radius:0.75rem; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+
+// ---- Demo Listing Data ----
+const PROPERTIES = [
+  {
+    id:1,
+    name:"Modern Family Home",
+    images:[
+      "https://images.unsplash.com/photo-1560185127-6a8e5a5f5d0d?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=800&q=80"
+    ],
+    location:"San Francisco, CA",
+    price:1350000,
+    beds:4,
+    baths:3,
+    type:"House",
+    sqft:2300,
+    desc:"Spacious 4-bedroom modern house in prime city location with large backyard.",
+    tour: true
+  },
+  {
+    id:2,
+    name:"Luxury Downtown Apartment",
+    images:[
+      "https://images.unsplash.com/photo-1507089947368-493b6b1a1b8d?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=800&q=80"
+    ],
+    location:"New York, NY",
+    price:2100000,
+    beds:3,
+    baths:2,
+    type:"Apartment",
+    sqft:1800,
+    desc:"Gorgeous apartment with city views, gym & pool access, virtual walk-through.",
+    tour: true
+  },
+  {
+    id:3,
+    name:"Cozy Suburban Condo",
+    images:[
+      "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1464790719320-516ecd75af6c?auto=format&fit=crop&w=800&q=80"
+    ],
+    location:"Austin, TX",
+    price:435000,
+    beds:2,
+    baths:2,
+    type:"Condo",
+    sqft:980,
+    desc:"Perfect starter home in a vibrant neighborhood, recently renovated.",
+    tour: false
+  },
+  {
+    id:4,
+    name:"Beachfront Villa",
+    images:[
+      "https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1523217582562-09d0def993a6?auto=format&fit=crop&w=800&q=80"
+    ],
+    location:"Malibu, CA",
+    price:2850000,
+    beds:5,
+    baths:4,
+    type:"Villa",
+    sqft:3200,
+    desc:"Stunning ocean views from every room, direct beach access, private pool.",
+    tour: true
+  }
+];
+
+// ---- Advanced Search Component ----
+function PropertySearch({filters, setFilters}) {
+  return (
+    <div className="glass rounded-xl p-6 mb-8">
+      <h2 className="font-bold text-xl mb-2">Search Properties</h2>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+        <input
+          type="text"
+          className="p-2 rounded border col-span-2"
+          placeholder="Location (city, state)"
+          value={filters.location}
+          onChange={e=>setFilters({...filters,location:e.target.value})}
+        />
+        <input
+          type="number"
+          className="p-2 rounded border"
+          placeholder="Min Price"
+          value={filters.priceMin}
+          onChange={e=>setFilters({...filters,priceMin:parseInt(e.target.value)})}
+        />
+        <input
+          type="number"
+          className="p-2 rounded border"
+          placeholder="Max Price"
+          value={filters.priceMax}
+          onChange={e=>setFilters({...filters,priceMax:parseInt(e.target.value)})}
+        />
+      </div>
+      <div className="flex gap-4 flex-wrap">
+        <select className="p-2 rounded border"
+          value={filters.type}
+          onChange={e=>setFilters({...filters,type:e.target.value})}>
+          <option value="">Any Type</option>
+          <option>House</option>
+          <option>Apartment</option>
+          <option>Condo</option>
+          <option>Villa</option>
+        </select>
+        <input type="number" className="p-2 rounded border w-24"
+          placeholder="Beds"
+          min="0"
+          value={filters.beds}
+          onChange={e=>setFilters({...filters,beds:parseInt(e.target.value)||''})}
+        />
+        <input type="number" className="p-2 rounded border w-24"
+          placeholder="Baths"
+          min="0"
+          value={filters.baths}
+          onChange={e=>setFilters({...filters,baths:parseInt(e.target.value)||''})}
+        />
+        <label className="flex items-center gap-2 font-semibold">
+          <input type="checkbox"
+            className="accent-blue-600" checked={filters.hasTour}
+            onChange={e=>setFilters({...filters,hasTour:e.target.checked})}/>
+          Virtual Tour
+        </label>
+        <button
+          className="ml-auto px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          onClick={()=>setFilters({
+            location:'', priceMin:'', priceMax:'', type:'', beds:'', baths:'', hasTour:false
+          })}
+        >Clear</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- Virtual Tour Carousel ----
+function VirtualTour({images}) {
+  const [idx,setIdx] = React.useState(0);
+  React.useEffect(()=>{
+    const timer = setInterval(()=>setIdx(i=>(i+1)%images.length),3000);
+    return ()=>clearInterval(timer);
+  },[images.length]);
+  return (
+    <div className="relative h-60 mb-2">
+      {images.map((url,i)=> (
+        <img key={url}
+          src={url}
+          className={`tour-img absolute top-0 left-0 w-full h-full transition-all ${i===idx?'opacity-100':'opacity-0 scale-105'}`}
+          style={{zIndex:i===idx?3:2, objectFit:'cover'}}
+          alt={`Tour image ${i+1}`}/>
+      ))}
+      <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1">
+        {images.map((_,i)=> (
+          <button
+            key={i}
+            className={`w-3 h-3 rounded-full ${i===idx?'bg-blue-600':'bg-white border'} inline-block transition`}
+            onClick={()=>setIdx(i)}
+            style={{border:'2px solid #3b82f6'}}
+            aria-label={`Go to image ${i+1}`}
+          ></button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---- Property Card ----
+function PropertyCard({prop}) {
+  const [showTour,setShowTour]=React.useState(false);
+  return (
+    <div className="glass rounded-xl shadow-lg overflow-hidden flex flex-col">
+      <img
+        src={prop.images[0]}
+        alt={prop.name}
+        className="w-full h-56 object-cover"
+        style={{display:showTour?'none':'block'}}
+      />
+      <div className="p-5 flex-1 flex flex-col">
+        <div className="font-bold text-xl mb-2">{prop.name}</div>
+        <div className="mb-1 text-gray-600">{prop.location}</div>
+        <div className="mb-2 flex gap-2 text-sm">
+          <span>💲{prop.price.toLocaleString()}</span>
+          <span>🛏️ {prop.beds} bd</span>
+          <span>🛁 {prop.baths} ba</span>
+          <span>📐 {prop.sqft} sqft</span>
+          <span>🏷️ {prop.type}</span>
+        </div>
+        <div className="text-gray-500 text-sm mb-2">{prop.desc}</div>
+        {prop.tour &&
+          <button className="mt-1 px-3 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 self-start text-xs"
+            onClick={()=>setShowTour(s=>!s)}>{showTour?"Hide":"Show"} Virtual Tour</button>
+        }
+        {showTour && <VirtualTour images={prop.images} />}
+      </div>
+    </div>
+  );
+}
+
+// ---- Listing Browser ----
+function ListingsBrowser({properties}) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+      {properties.length ?
+        properties.map(prop=> <PropertyCard prop={prop} key={prop.id}/>)
+        :
+        <div className="col-span-full text-center text-gray-500 py-24">
+          <span className="text-3xl">😕</span> <br/>
+          No properties match your search.
+        </div>
+      }
+    </div>
+  );
+}
+
+// ---- Main App ----
+function RealEstateApp() {
+  const [filters,setFilters]=React.useState({
+    location:'', priceMin:'', priceMax:'', type:'', beds:'', baths:'', hasTour:false
+  });
+
+  // Filtering logic
+  const filtered = PROPERTIES.filter(p=>{
+    if(filters.location && !p.location.toLowerCase().includes(filters.location.toLowerCase()))
+      return false;
+    if(filters.priceMin && p.price<filters.priceMin) return false;
+    if(filters.priceMax && p.price>filters.priceMax) return false;
+    if(filters.type && p.type!==filters.type) return false;
+    if(filters.beds && p.beds<filters.beds) return false;
+    if(filters.baths && p.baths<filters.baths) return false;
+    if(filters.hasTour && !p.tour) return false;
+    return true;
+  });
+
+  return (
+    <div className="max-w-7xl mx-auto py-8 px-4">
+      <div className="mb-10 text-center">
+        <h1 className="text-4xl font-extrabold text-gray-800 mb-2">🏡 Find Your Dream Home</h1>
+        <p className="text-lg text-gray-500">Browse listings, take virtual tours, refine your search!</p>
+      </div>
+      <PropertySearch filters={filters} setFilters={setFilters}/>
+      <ListingsBrowser properties={filtered}/>
+      <footer className="mt-12 pt-8 border-t text-gray-400 text-sm text-center">&copy; {new Date().getFullYear()} Real Estate Dreams | Demo Platform</footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<RealEstateApp />);
+
+  </script>
+</body>
+</html>
